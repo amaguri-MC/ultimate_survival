@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "misc",
+  "cookingtime": 400,
+  "experience": 0.0,
+  "ingredient": "ultimate_survival:water_pot_filtered",
+  "result": {
+    "id": "ultimate_survival:water_pot_boiled"
+  }
+}

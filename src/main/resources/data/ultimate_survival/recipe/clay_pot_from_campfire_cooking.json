@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "misc",
+  "cookingtime": 1200,
+  "experience": 0.0,
+  "ingredient": "ultimate_survival:raw_clay_pot",
+  "result": {
+    "id": "ultimate_survival:clay_pot"
+  }
+}
