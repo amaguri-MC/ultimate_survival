@@ -1,0 +1,22 @@
+{
+  "variants": {
+    "stage=laid,style=teepee": {
+      "model": "ultimate_survival:block/fire_pit_teepee_laid"
+    },
+    "stage=tinder,style=teepee": {
+      "model": "ultimate_survival:block/fire_pit_teepee_tinder"
+    },
+    "stage=ember,style=teepee": {
+      "model": "ultimate_survival:block/fire_pit_teepee_ember"
+    },
+    "stage=laid,style=cabin": {
+      "model": "ultimate_survival:block/fire_pit_cabin_laid"
+    },
+    "stage=tinder,style=cabin": {
+      "model": "ultimate_survival:block/fire_pit_cabin_tinder"
+    },
+    "stage=ember,style=cabin": {
+      "model": "ultimate_survival:block/fire_pit_cabin_ember"
+    }
+  }
+}

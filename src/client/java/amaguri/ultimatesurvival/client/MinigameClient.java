@@ -25,10 +25,10 @@ public final class MinigameClient {
 	}
 
 	public static void open(OpenMinigamePayload p) {
-		MinigameType type = MinigameType.byName(p.type());
+		MinigameType type = MinigameType.byName(p.gameType());
 		Function<OpenMinigamePayload, MinigameScreen> f = type == null ? null : FACTORIES.get(type);
 		if (f == null) {
-			UltimateSurvival.LOGGER.error("no minigame screen for {}", p.type());
+			UltimateSurvival.LOGGER.error("no minigame screen for {}", p.gameType());
 			ClientPlayNetworking.send(new MinigameResultPayload(p.session(), false, 0f));
 			return;
 		}

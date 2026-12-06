@@ -2,7 +2,11 @@
 	"required": true,
 	"package": "amaguri.ultimatesurvival.craft.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"mixins": [],
+	"mixins": [
+		"CrafterBlockMixin",
+		"CraftingGridMixin",
+		"PlayerDestroySpeedMixin"
+	],
 	"injectors": {
 		"defaultRequire": 1
 	}

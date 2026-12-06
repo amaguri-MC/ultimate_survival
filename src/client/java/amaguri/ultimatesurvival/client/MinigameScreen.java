@@ -26,7 +26,7 @@ public abstract class MinigameScreen extends Screen {
 	protected MinigameScreen(OpenMinigamePayload p) {
 		super(Component.literal(p.label()));
 		this.session = p.session();
-		this.type = MinigameType.byName(p.type());
+		this.type = MinigameType.byName(p.gameType());
 		this.difficulty = p.difficulty();
 		this.extra = p.extra();
 		this.label = p.label();

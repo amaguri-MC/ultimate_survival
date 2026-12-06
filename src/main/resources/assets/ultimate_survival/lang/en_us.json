@@ -1,0 +1,22 @@
+{
+  "item.ultimate_survival.steel_knife": "鋼のナイフ",
+  "item.ultimate_survival.pebble": "石ころ",
+  "item.ultimate_survival.plant_fiber": "植物繊維",
+  "item.ultimate_survival.cordage": "植物の紐",
+  "item.ultimate_survival.stone_axe_head": "石の斧頭",
+  "item.ultimate_survival.stone_axe": "石斧",
+  "item.ultimate_survival.firewood": "薪",
+  "item.ultimate_survival.kindling": "焚き付け",
+  "item.ultimate_survival.feather_stick": "フェザースティック",
+  "item.ultimate_survival.bow_drill": "弓きり式の道具",
+  "item.ultimate_survival.wooden_spear": "木の槍",
+  "item.ultimate_survival.raw_clay_pot": "生の土器",
+  "item.ultimate_survival.clay_pot": "土器",
+  "item.ultimate_survival.water_pot_raw": "土器の水（生水）",
+  "item.ultimate_survival.water_pot_filtered": "土器の水（ろ過）",
+  "item.ultimate_survival.water_pot_boiled": "土器の水（煮沸）",
+  "item.ultimate_survival.water_filter": "ろ過器",
+  "item.ultimate_survival.leaf_bed": "寝床",
+  "block.ultimate_survival.leaf_bed": "寝床",
+  "block.ultimate_survival.fire_pit": "組んだ焚き火"
+}
