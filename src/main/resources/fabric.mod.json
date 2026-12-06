@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "ultimate_survival",
+	"version": "${version}",
+	"name": "Ultimate Survival",
+	"description": "マイクラをリアルなサバイバルに。1週間生き延びろ！",
+	"authors": ["amaguri-MC"],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/ultimate_survival/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": ["amaguri.ultimatesurvival.UltimateSurvival"],
+		"client": ["amaguri.ultimatesurvival.client.UltimateSurvivalClient"],
+		"fabric-gametest": [
+			"amaguri.ultimatesurvival.fire.FireTests",
+			"amaguri.ultimatesurvival.craft.CraftTests",
+			"amaguri.ultimatesurvival.body.BodyTests",
+			"amaguri.ultimatesurvival.challenge.ChallengeTests"
+		]
+	},
+	"mixins": [
+		"ultimate_survival.craft.mixins.json",
+		"ultimate_survival.challenge.mixins.json",
+		{"config": "ultimate_survival.bodyclient.mixins.json", "environment": "client"},
+		{"config": "ultimate_survival.hud.mixins.json", "environment": "client"}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}
