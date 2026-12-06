@@ -48,8 +48,10 @@ public final class Actions {
 	/** hit が null なら空中への右クリック（UseItemCallback）。 */
 	private static InteractionResult handle(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
 		if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
-		if (level.isClientSide() || !(player instanceof ServerPlayer sp)) return InteractionResult.PASS;
-		if (sp.isSpectator() || Minigames.isPlaying(sp)) return InteractionResult.PASS;
+		if (player.isSpectator()) return InteractionResult.PASS;
+		// クライアントでも同じ条件で判定し、合う操作は SUCCESS を返して UseItem の二重送信を止める
+		if (!level.isClientSide() && player instanceof ServerPlayer s0 && Minigames.isPlaying(s0)) return InteractionResult.PASS;
+		Player sp = player;
 
 		// 焚き火に向けた右クリックは何もしない（空中側でも視線の先を見る）
 		BlockState target = null;
@@ -70,7 +72,8 @@ public final class Actions {
 
 		// 素手＋スニーク＋石系・砂利の上面 → 石ころを拾う
 		if (hit != null && sneak && main.isEmpty() && hit.getDirection() == Direction.UP
-				&& (onStone || target.is(Blocks.GRAVEL))) {
+				&& (onStone || target.is(Blocks.GRAVEL))
+				&& level.getFluidState(hit.getBlockPos().above()).isEmpty()) {
 			return pickPebble(sp);
 		}
 		// ナイフ（オフ空）＋スニーク＋石系 → 研ぐ
@@ -107,7 +110,8 @@ public final class Actions {
 	}
 
 	// ===== 石ころ拾い =====
-	private static InteractionResult pickPebble(ServerPlayer sp) {
+	private static InteractionResult pickPebble(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		long now = sp.level().getGameTime();
 		Long last = LAST_PICK.get(sp.getUUID());
 		if (!CraftRules.cooldownReady(now, last == null ? -1L : last, UsConfig.PEBBLE_PICK_COOLDOWN)) {
@@ -124,7 +128,8 @@ public final class Actions {
 	}
 
 	// ===== 打ち欠き：石ころ2 → 石の斧頭（失敗で石ころ1個） =====
-	private static InteractionResult startKnap(ServerPlayer sp) {
+	private static InteractionResult startKnap(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		Minigames.start(sp, MinigameType.KNAP, UsConfig.BASE_DIFFICULTY, 0, "石の斧頭", (p, ok, score) -> {
 			if (Inv.count(p, UsItems.PEBBLE) < UsConfig.KNAP_PEBBLES) {
 				msg(p, "石ころが足りない");
@@ -143,7 +148,8 @@ public final class Actions {
 	}
 
 	// ===== 撚る：植物繊維3 → 紐（失敗で繊維1個） =====
-	private static InteractionResult startTwist(ServerPlayer sp) {
+	private static InteractionResult startTwist(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		Minigames.start(sp, MinigameType.TWIST, UsConfig.BASE_DIFFICULTY, 0, "植物の紐", (p, ok, score) -> {
 			if (Inv.count(p, UsItems.PLANT_FIBER) < UsConfig.TWIST_FIBERS) {
 				msg(p, "植物繊維が足りない");
@@ -162,7 +168,8 @@ public final class Actions {
 	}
 
 	// ===== 縛る：石の斧頭＋棒＋紐 → 石斧（失敗で紐） =====
-	private static InteractionResult startLashAxe(ServerPlayer sp) {
+	private static InteractionResult startLashAxe(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		Minigames.start(sp, MinigameType.LASH, UsConfig.BASE_DIFFICULTY, 0, "石斧", (p, ok, score) -> {
 			if (Inv.count(p, UsItems.STONE_AXE_HEAD) < 1 || Inv.count(p, Items.STICK) < 1 || Inv.count(p, UsItems.CORDAGE) < 1) {
 				msg(p, "材料が足りない");
@@ -183,7 +190,8 @@ public final class Actions {
 	}
 
 	// ===== 縛る：紐＋棒×2＋薪 → 弓きり式（失敗で何も消えない。extra=1） =====
-	private static InteractionResult startLashDrill(ServerPlayer sp) {
+	private static InteractionResult startLashDrill(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		Minigames.start(sp, MinigameType.LASH, UsConfig.BASE_DIFFICULTY, 1, "弓きり式の道具", (p, ok, score) -> {
 			if (Inv.count(p, UsItems.CORDAGE) < 1 || Inv.count(p, Items.STICK) < 2 || Inv.count(p, UsItems.FIREWOOD) < 1) {
 				msg(p, "材料が足りない");
@@ -203,7 +211,8 @@ public final class Actions {
 	}
 
 	// ===== 削る：ナイフ＋薪（オフ） → フェザースティック（extra=0） =====
-	private static InteractionResult startCarveFeather(ServerPlayer sp) {
+	private static InteractionResult startCarveFeather(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		float d = CraftRules.carveDifficulty(KnifeData.isDull(sp.getMainHandItem()));
 		Minigames.start(sp, MinigameType.CARVE, d, 0, "フェザースティック", (p, ok, score) -> {
 			if (!KnifeData.isKnife(p.getMainHandItem())) {
@@ -227,7 +236,8 @@ public final class Actions {
 	}
 
 	// ===== 削る：ナイフ＋棒×2（オフ） → 木の槍（extra=1） =====
-	private static InteractionResult startCarveSpear(ServerPlayer sp) {
+	private static InteractionResult startCarveSpear(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		float d = CraftRules.carveDifficulty(KnifeData.isDull(sp.getMainHandItem()));
 		Minigames.start(sp, MinigameType.CARVE, d, 1, "木の槍", (p, ok, score) -> {
 			if (!KnifeData.isKnife(p.getMainHandItem())) {
@@ -255,7 +265,8 @@ public final class Actions {
 	}
 
 	// ===== 研ぐ：切れ味+35・耐久-4（成功時） =====
-	private static InteractionResult startSharpen(ServerPlayer sp) {
+	private static InteractionResult startSharpen(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		Minigames.start(sp, MinigameType.SHARPEN, UsConfig.BASE_DIFFICULTY, 0, "ナイフ研ぎ", (p, ok, score) -> {
 			if (!KnifeData.isKnife(p.getMainHandItem())) {
 				msg(p, "ナイフを持っていない");
@@ -272,7 +283,8 @@ public final class Actions {
 	}
 
 	// ===== こねる：粘土玉4 → 生の土器 =====
-	private static InteractionResult startKnead(ServerPlayer sp) {
+	private static InteractionResult startKnead(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		Minigames.start(sp, MinigameType.KNEAD, UsConfig.BASE_DIFFICULTY, 0, "生の土器", (p, ok, score) -> {
 			if (Inv.count(p, Items.CLAY_BALL) < UsConfig.KNEAD_CLAY) {
 				msg(p, "粘土玉が足りない");
@@ -295,7 +307,8 @@ public final class Actions {
 			&& Inv.count(p, Items.CHARCOAL) >= 1 && Inv.count(p, UsItems.PLANT_FIBER) >= UsConfig.FILTER_FIBERS;
 	}
 
-	private static InteractionResult startLayer(ServerPlayer sp) {
+	private static InteractionResult startLayer(Player player) {
+		if (!(player instanceof ServerPlayer sp) || player.level().isClientSide()) return InteractionResult.SUCCESS;
 		Minigames.start(sp, MinigameType.LAYER, UsConfig.BASE_DIFFICULTY, 0, "ろ過器", (p, ok, score) -> {
 			if (!hasFilterMaterials(p)) {
 				msg(p, "材料が足りない");

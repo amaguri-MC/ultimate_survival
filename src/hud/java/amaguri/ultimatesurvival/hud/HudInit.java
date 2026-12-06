@@ -23,13 +23,25 @@ public final class HudInit {
 		ClientTickEvents.END_CLIENT_TICK.register(HudInit::tick);
 	}
 
+	private static amaguri.ultimatesurvival.net.ResultPayload lastShown = null;
+	private static long lastShownAt = 0;
+
 	private static void tick(Minecraft mc) {
 		var r = ClientState.result;
 		if (r == null || mc.player == null) return;
 		var cur = mc.gui.screen();
-		if (cur == null) {
-			mc.gui.setScreen(new ResultScreen(r));
-		} else if (cur instanceof ResultScreen rs && rs.data() != r) {
+		// 同じ内容が2回届いても二重に開かない
+		if (cur instanceof ResultScreen rs0 && rs0.data().equals(r)) {
+			ClientState.result = null;
+			return;
+		}
+		if (r.equals(lastShown) && System.currentTimeMillis() - lastShownAt < 30000L) {
+			ClientState.result = null;
+			return;
+		}
+		if (cur == null || cur instanceof ResultScreen) {
+			lastShown = r;
+			lastShownAt = System.currentTimeMillis();
 			mc.gui.setScreen(new ResultScreen(r));
 		}
 	}

@@ -72,7 +72,7 @@ public final class FireInteractions {
 				}
 			}
 			if (stage == FirePitBlock.Stage.EMBER && main.isEmpty()) {
-				if (sp != null && !busy) startBlow(sp, pos);
+				if (sp != null && !busy) startBlow(sp, sl, pos);
 				return InteractionResult.SUCCESS;
 			}
 			return InteractionResult.PASS;
@@ -318,10 +318,22 @@ public final class FireInteractions {
 
 	// ===== BLOW =====
 
-	private static void startBlow(ServerPlayer p, BlockPos pos) {
+	private static void startBlow(ServerPlayer p, ServerLevel level, BlockPos pos) {
+		FireData bd = FireData.get(level);
+		long now = level.getGameTime();
+		if (bd.isBlowing(pos, now)) {
+			msg(p, "だれかが吹いている最中だ");
+			return;
+		}
+		// 吹いている間は火種の期限を止める（ミニゲームのタイムアウトより長く延ばす）
+		long until = now + UsConfig.MINIGAME_TIMEOUT_TICKS + 200;
+		bd.setBlowing(pos, until);
+		bd.setEmberExpiry(pos, until);
+		level.scheduleTick(pos, UsBlocks.FIRE_PIT, (int) (until - now));
 		Minigames.start(p, MinigameType.BLOW, UsConfig.BASE_DIFFICULTY, 0, "焚き火", (pl, ok, score) -> {
 			ServerLevel lv = pl.level();
 			BlockState cur = lv.getBlockState(pos);
+			FireData.get(lv).clearBlowing(pos);
 			if (!cur.is(UsBlocks.FIRE_PIT) || cur.getValue(FirePitBlock.STAGE) != FirePitBlock.Stage.EMBER) {
 				msg(pl, "火種はもう消えてしまった…");
 				return;

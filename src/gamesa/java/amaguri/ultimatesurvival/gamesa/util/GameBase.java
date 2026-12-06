@@ -142,7 +142,9 @@ public abstract class GameBase extends MinigameScreen {
 		ending = true;
 		endOk = true;
 		endScore = score;
-		endAt = System.currentTimeMillis() + 600;
+		// サーバーの不正判定（minMillis）に引っかからないよう、開いてから minMillis+300ms 経つまで成功表示を延ばす
+		long minWait = type == null ? 0L : (long) type.minMillis + 300L - elapsedMillis();
+		endAt = System.currentTimeMillis() + Math.max(600L, minWait);
 		flash(0x8860C060, 500);
 		Ui.play(SoundEvents.PLAYER_LEVELUP, 1.3f, 0.5f);
 	}

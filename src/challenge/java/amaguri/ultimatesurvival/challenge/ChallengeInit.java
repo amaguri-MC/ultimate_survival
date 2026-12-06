@@ -256,13 +256,15 @@ public final class ChallengeInit {
 
 	/** 8日目の朝：生きている挑戦者をクリアにする。 */
 	private static void clearSurvivors(MinecraftServer server, ChallengeState st) {
-		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-			if (st.statusOf(p.getUUID()) != ChallengeLogic.STATUS_RUNNING || !p.isAlive()) continue;
-			st.set(p.getUUID(), ChallengeLogic.STATUS_CLEARED, UsConfig.CHALLENGE_DAYS);
-			Telop.send(p, "1週間 生き延びた！！", "おめでとう！", Telop.GREEN, TELOP_TICKS * 2);
-			sendResult(p, true, UsConfig.CHALLENGE_DAYS);
-		}
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) clearPlayer(p, st);
 		finishIfAllDone(server, st);
+	}
+
+	private static void clearPlayer(ServerPlayer p, ChallengeState st) {
+		if (st.statusOf(p.getUUID()) != ChallengeLogic.STATUS_RUNNING || !p.isAlive()) return;
+		st.set(p.getUUID(), ChallengeLogic.STATUS_CLEARED, UsConfig.CHALLENGE_DAYS);
+		Telop.send(p, "1週間 生き延びた！！", "おめでとう！", Telop.GREEN, TELOP_TICKS * 2);
+		sendResult(p, true, UsConfig.CHALLENGE_DAYS);
 	}
 
 	private static void finishIfAllDone(MinecraftServer server, ChallengeState st) {
@@ -292,22 +294,29 @@ public final class ChallengeInit {
 		if (!st.running() || st.statusOf(p.getUUID()) != ChallengeLogic.STATUS_RUNNING) return;
 		int day = Math.min(ChallengeLogic.dayOf(now(server), st.start()), UsConfig.CHALLENGE_DAYS);
 		st.set(p.getUUID(), ChallengeLogic.STATUS_ELIMINATED, day);
-		Telop.send(p, "脱落…", "DAY " + day + " で力尽きた", Telop.RED, TELOP_TICKS * 2);
-		sendResult(p, false, day);
 		finishIfAllDone(server, st);
 		sync(server, p);
 	}
 
-	/** 脱落者はスペクテイターにする。リスポーン直後は記録画面も出し直す（死亡画面で見えない分）。 */
+	/** 脱落者はスペクテイターにし、大テロップと記録画面を1回だけ送る。参加時は取り残しのクリア判定もする。 */
 	private static void onRespawnOrJoin(ServerPlayer p, boolean respawned) {
 		MinecraftServer server = p.level().getServer();
 		if (server == null) return;
 		ChallengeState st = ChallengeState.get(server);
-		if (st.statusOf(p.getUUID()) != ChallengeLogic.STATUS_ELIMINATED) return;
+		int status = st.statusOf(p.getUUID());
+		if (status == ChallengeLogic.STATUS_RUNNING && !respawned && st.running()
+			&& ChallengeLogic.isCleared(now(server), st.start(), UsConfig.CHALLENGE_DAYS)) {
+			clearPlayer(p, st);
+			finishIfAllDone(server, st);
+			return;
+		}
+		if (status != ChallengeLogic.STATUS_ELIMINATED) return;
 		p.setGameMode(GameType.SPECTATOR);
-		if (respawned) {
-			Telop.send(p, "脱落…", "DAY " + st.dayOf(p.getUUID()) + " で力尽きた", Telop.RED, TELOP_TICKS * 2);
-			sendResult(p, false, st.dayOf(p.getUUID()));
+		if (!st.isNotified(p.getUUID())) {
+			st.markNotified(p.getUUID());
+			int day = st.dayOf(p.getUUID());
+			Telop.send(p, "脱落…", "DAY " + day + " で力尽きた", Telop.RED, TELOP_TICKS * 2);
+			sendResult(p, false, day);
 		}
 		sync(server, p);
 	}

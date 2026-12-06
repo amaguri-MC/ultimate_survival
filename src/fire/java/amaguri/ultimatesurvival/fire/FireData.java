@@ -26,7 +26,22 @@ public class FireData extends SavedData {
 	private final Map<Long, Integer> fuel = new HashMap<>();
 	private final Map<Long, Long> ember = new HashMap<>();
 
+	/** 吹いている最中の火種（位置→この gameTime まで）。保存しない（再起動ならセッションも消えるため）。 */
+	private final Map<Long, Long> blowing = new HashMap<>();
+
 	public FireData() {}
+
+	public boolean isBlowing(BlockPos pos, long now) {
+		return blowing.getOrDefault(pos.asLong(), -1L) > now;
+	}
+
+	public void setBlowing(BlockPos pos, long until) {
+		blowing.put(pos.asLong(), until);
+	}
+
+	public void clearBlowing(BlockPos pos) {
+		blowing.remove(pos.asLong());
+	}
 
 	private FireData(Map<String, Integer> fuel, Map<String, Long> ember) {
 		for (Map.Entry<String, Integer> e : fuel.entrySet()) {

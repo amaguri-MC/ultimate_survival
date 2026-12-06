@@ -18,7 +18,8 @@ public class ChallengeState extends SavedData {
 		Codec.LONG.optionalFieldOf("start", 0L).forGetter(s -> s.start),
 		Codec.INT.optionalFieldOf("last_day", 1).forGetter(s -> s.lastDay),
 		Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("status", Map.of()).forGetter(s -> s.status),
-		Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("days", Map.of()).forGetter(s -> s.days)
+		Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("days", Map.of()).forGetter(s -> s.days),
+		Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("notified", Map.of()).forGetter(s -> s.notified)
 	).apply(i, ChallengeState::new));
 
 	public static final SavedDataType<ChallengeState> TYPE = new SavedDataType<>(
@@ -31,15 +32,18 @@ public class ChallengeState extends SavedData {
 	private int lastDay = 1;
 	private final Map<String, Integer> status = new HashMap<>();
 	private final Map<String, Integer> days = new HashMap<>();
+	/** 脱落の大テロップ・記録画面を送り済みのプレイヤー。 */
+	private final Map<String, Integer> notified = new HashMap<>();
 
 	public ChallengeState() {}
 
-	private ChallengeState(boolean running, long start, int lastDay, Map<String, Integer> status, Map<String, Integer> days) {
+	private ChallengeState(boolean running, long start, int lastDay, Map<String, Integer> status, Map<String, Integer> days, Map<String, Integer> notified) {
 		this.running = running;
 		this.start = start;
 		this.lastDay = lastDay;
 		this.status.putAll(status);
 		this.days.putAll(days);
+		this.notified.putAll(notified);
 	}
 
 	public static ChallengeState get(MinecraftServer server) {
@@ -56,6 +60,7 @@ public class ChallengeState extends SavedData {
 		lastDay = 1;
 		status.clear();
 		days.clear();
+		notified.clear();
 		setDirty();
 	}
 
@@ -69,6 +74,7 @@ public class ChallengeState extends SavedData {
 		running = false;
 		status.clear();
 		days.clear();
+		notified.clear();
 		setDirty();
 	}
 
@@ -88,6 +94,15 @@ public class ChallengeState extends SavedData {
 	public void set(UUID id, int st, int day) {
 		status.put(id.toString(), st);
 		days.put(id.toString(), day);
+		setDirty();
+	}
+
+	public boolean isNotified(UUID id) {
+		return notified.containsKey(id.toString());
+	}
+
+	public void markNotified(UUID id) {
+		notified.put(id.toString(), 1);
 		setDirty();
 	}
 

@@ -2,7 +2,7 @@
 	"required": true,
 	"package": "amaguri.ultimatesurvival.bodyclient.mixin",
 	"compatibilityLevel": "JAVA_25",
-	"client": [],
+	"client": ["LocalPlayerSprintMixin"],
 	"injectors": {
 		"defaultRequire": 1
 	}

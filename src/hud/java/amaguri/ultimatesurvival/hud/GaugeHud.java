@@ -79,8 +79,12 @@ public final class GaugeHud implements HudElement {
 		float v = Math.max(0f, Math.min(UsConfig.THIRST_MAX, dispThirst));
 		boolean low = ClientState.body.thirst() < 20f;
 		boolean flash = low && ((System.currentTimeMillis() / 250L) & 1L) == 0L;
+		// バニラ：満腹度は h-39。乗り物に乗ると満腹度の代わりに乗り物の体力（10個で1段）が出て、その上に空気の泡
 		int rowY = h - 49;
-		// 水中の泡（空気ゲージ）が同じ高さに出るので1段上げる
+		if (mc.player.getVehicle() instanceof net.minecraft.world.entity.LivingEntity mount) {
+			int mountRows = Math.max(1, (int) Math.ceil(mount.getMaxHealth() / 20f));
+			rowY = h - 39 - (mountRows - 1) * 10 - 10;
+		}
 		if (mc.player.getAirSupply() < mc.player.getMaxAirSupply() || mc.player.isUnderWater()) rowY -= 10;
 		int right = w / 2 + 91 - 9;
 		for (int i = 0; i < 10; i++) {
@@ -124,11 +128,22 @@ public final class GaugeHud implements HudElement {
 		}
 	}
 
+	/** バニラの左側（ハート・防具）の一番上のy。ハートは (最大体力+衝撃吸収)/20 の段数で上がり、防具があればさらに10上がる。 */
+	private static int leftTop(Minecraft mc, int h) {
+		var p = mc.player;
+		int rows = (int) Math.ceil((p.getMaxHealth() + p.getAbsorptionAmount()) / 20f);
+		rows = Math.max(1, rows);
+		int rowH = Math.max(10 - (rows - 2), 3);
+		int top = h - 39 - (rows - 1) * rowH;
+		if (p.getArmorValue() > 0) top -= 10;
+		return top;
+	}
+
 	// ---- 体温計 ----
 	private void thermometer(GuiGraphicsExtractor g, Font font, int w, int hgt) {
 		final int bw = 70, bh = 6;
 		int x0 = w / 2 - 91 + 10;   // 左の「寒」ラベルぶんだけ右へ
-		int y0 = hgt - 58;
+		int y0 = leftTop(Minecraft.getInstance(), hgt) - 12;
 		float t = Math.max(-100f, Math.min(100f, dispTemp));
 		// 枠
 		g.fill(x0 - 1, y0 - 1, x0 + bw + 1, y0 + bh + 1, 0xFF14141C);
@@ -168,7 +183,7 @@ public final class GaugeHud implements HudElement {
 		float sc = 0.85f;
 		int rowH = 10;
 		int total = lines.size();
-		int baseY = h - 64 - total * rowH - 8;
+		int baseY = Math.min(h - 64, leftTop(mc, h) - 15) - total * rowH - 8;
 		for (int i = 0; i < total; i++) {
 			String s = lines.get(i);
 			int tw = (int) (font.width(s) * sc);
