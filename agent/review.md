@@ -103,3 +103,35 @@
 - 記録画面は HudInit が「画面が何も開いていないとき」だけ開き、新しい ResultPayload が来たら差し替えるので、二重には開かない
 - 渡している extra の意味（STRIKE=着火率%、BATON=ヒット数、CARVE 0/1、LASH は extra を使わない）と score の意味（FIRELAY）は、サーバーとクライアントで一致している
 - 古い予約 tick で火種を戻してしまう件は、FireData の期限で正しく防いでいる
+
+---
+
+# 再検品（8件の修正の確認）
+
+判定: **FAIL**（8件はどれも直っている。ただし指摘2の直し方から新しい穴が1つ、指摘4の直し方から小さな穴が1つ出た）
+
+## 8件の確認
+| # | 内容 | 結果 | 確認した箇所 |
+|---|---|---|---|
+| 1 | BLOW 中の火種の期限 | 直った | FireInteractions.java:321-360。吹き始めに期限を「タイムアウト＋200tick」まで延ばし、blowing の印で二重開始を防ぎ、結果で必ず焚き火か laid にしている。古い予約 tick は FirePitBlock.tick が期限を見て予約し直すだけ。燃え移った後の焚き火に残った予約は、ブロックが違うので無視される |
+| 2 | LASH/KNAP の minMillis | 直ったが穴あり（新1） | gamesa/util/GameBase.java:139-149。成功の表示を minMillis+300ms まで延ばしている |
+| 3 | オフラインの挑戦者で終わらない | 直った | ChallengeInit.java:302-312。JOIN 時に、挑戦中のまま8日目を過ぎていればクリアにして finishIfAllDone を呼ぶ。running=false は挑戦中が0人のときだけなので、取り残しは出ない |
+| 4 | ダッシュ不可 | 直ったが穴あり（新2） | bodyclient/mixin/LocalPlayerSprintMixin.java。ターゲットの canStartSprinting と shouldStopRunSprinting は、どちらも LocalPlayer 自身が宣言している（apidump minecraft-client player.txt:161,176、private）。@Inject なので private でも問題ない。mixins.json の client 配列にも登録済み |
+| 5 | 水辺の重なり | 直った | Actions.java:72-75。上面の上が水なら石ころを拾わない |
+| 6 | craft がクライアントで PASS | 直った | Actions.java:49-110。クライアントでも同じ条件で判定して SUCCESS を返し、実処理の start* はサーバーだけで動く。受付の順は fire → craft → body → challenge のままで、クライアントで新たに塞がれる行は無い（寝床＝スニーク＋繊維、ろ過＝ろ過器、焚き火は PASS） |
+| 7 | 脱落テロップの二重 | 直った | 死亡時は状態だけを記録し（ChallengeInit.java:290-299）、Telop と記録はリスポーンか JOIN のどちらか1回だけ（notified、保存される・begin/clearAll で消える）。HudInit も同じ内容なら30秒は開き直さないので、記録画面の二重表示も無い |
+| 8 | 体温計の重なり | 直った | GaugeHud.java:131-145。ハートの段数と防具の有無から位置を決め、針の下端が左列の一番上より1px上に来る |
+
+## 新しく見つかった点
+### 新1 [中・gamesa] 延びた「成功！」の表示中に ESC を押すと、minMillis より前に成功が送られ、サーバーで不正として失敗にされる（材料が消える）
+- gamesa/util/GameBase.java:186-190（onClose：ending 中は finish(endOk, …) をすぐ呼ぶ）
+- 指摘2の直し方で LASH の成功表示が最大1秒あまりに延びた。そのあいだに ESC で閉じると、表示を延ばした意味が無くなり、元の不具合（石斧なら紐が消える）が起きる
+- 直し方: onClose で `ending && endOk && System.currentTimeMillis() < endAt` なら何もしない（自然に閉じるのを待つ）。失敗の表示中は今までどおりすぐ閉じてよい
+
+### 新2 [低・bodyclient] クリエイティブ・スペクテイターでも、最後に届いた渇きでダッシュが止められる
+- LocalPlayerSprintMixin.java:15-21。body はサバイバル／アドベンチャーのときしか BodySync を送らない。渇きで死んで脱落しスペクテイターになると、ClientState.body.thirst は20未満のまま更新されず、飛んでいる最中のダッシュもできなくなる
+- 直し方: 判定に `!self.isCreative() && !self.isSpectator()` を加える（`(LocalPlayer)(Object)this` で取る）
+
+### 参考（判定には入れない）
+- BLOW を始めたまま切断したり、別のミニゲームに切り替えたりするとコールバックが呼ばれず、最長約130秒、その火種は誰も吹けない（期限が来れば laid に戻るので詰みはしない）
+- 体温計が上に上がるようになったので、ハート2段＋防具のとき、ホットバー上のヒント（中央）と横に重なることがある

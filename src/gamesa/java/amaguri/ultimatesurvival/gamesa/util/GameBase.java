@@ -187,8 +187,11 @@ public abstract class GameBase extends MinigameScreen {
 	@Override
 	public void onClose() {
 		// 結果表示中に ESC を押したら、決まった結果のまま閉じる
-		if (ending && !isFinished()) finish(endOk, endScore);
-		else super.onClose();
+		if (ending && !isFinished()) {
+			// 成功表示中は最短時間を待つ必要があるので閉じない（早く送ると不正扱いで失敗になる）
+			if (endOk && System.currentTimeMillis() < endAt) return;
+			finish(endOk, endScore);
+		} else super.onClose();
 	}
 
 	@Override

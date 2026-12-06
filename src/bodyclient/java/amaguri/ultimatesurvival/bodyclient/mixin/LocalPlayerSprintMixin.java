@@ -11,13 +11,19 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** 渇きが20未満ならダッシュ不可（開始させない・走っている最中なら止める）。 */
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerSprintMixin {
+	private boolean us$thirsty() {
+		LocalPlayer self = (LocalPlayer) (Object) this;
+		if (self.isCreative() || self.isSpectator()) return false;
+		return ClientState.body.thirst() < UsConfig.THIRST_NO_SPRINT_BELOW;
+	}
+
 	@Inject(method = "canStartSprinting", at = @At("HEAD"), cancellable = true)
 	private void us$noStartWhenThirsty(CallbackInfoReturnable<Boolean> cir) {
-		if (ClientState.body.thirst() < UsConfig.THIRST_NO_SPRINT_BELOW) cir.setReturnValue(false);
+		if (us$thirsty()) cir.setReturnValue(false);
 	}
 
 	@Inject(method = "shouldStopRunSprinting", at = @At("HEAD"), cancellable = true)
 	private void us$stopWhenThirsty(CallbackInfoReturnable<Boolean> cir) {
-		if (ClientState.body.thirst() < UsConfig.THIRST_NO_SPRINT_BELOW) cir.setReturnValue(true);
+		if (us$thirsty()) cir.setReturnValue(true);
 	}
 }
