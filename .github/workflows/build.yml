@@ -17,7 +17,7 @@ jobs:
       - run: chmod +x ./gradlew
       - name: build (3回まで再試行：Maven取得失敗対策)
         run: |
-          for i in 1 2 3; do ./gradlew build --stacktrace && exit 0; echo "retry $i"; sleep 10; done; exit 1
+          for i in 1 2 3; do ./gradlew build --stacktrace && exit 0; echo "retry $i"; sleep 60; done; exit 1
       - name: gametest
         run: ./gradlew runGametest --stacktrace
       - name: show gametest log

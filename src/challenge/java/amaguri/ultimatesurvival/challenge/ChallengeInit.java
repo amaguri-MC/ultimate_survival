@@ -191,8 +191,13 @@ public final class ChallengeInit {
 		setNow(server, startTime);
 		server.setWeatherParameters(UsConfig.DAY_TICKS, 0, false, false);
 		st.begin(startTime);
+		net.minecraft.core.BlockPos islandSpawn = amaguri.ultimatesurvival.Island.spawn(server);
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			p.setGameMode(GameType.SURVIVAL);
+			if (islandSpawn != null) {
+				p.teleportTo(server.overworld(), islandSpawn.getX() + 0.5, islandSpawn.getY(), islandSpawn.getZ() + 0.5,
+					java.util.Set.of(), p.getYRot(), p.getXRot(), true);
+			}
 			p.removeAllEffects();
 			p.setHealth(p.getMaxHealth());
 			p.getFoodData().setFoodLevel(20);
