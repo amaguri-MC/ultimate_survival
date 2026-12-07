@@ -11,11 +11,14 @@
 	"entrypoints": {
 		"main": ["amaguri.ultimatesurvival.UltimateSurvival"],
 		"client": ["amaguri.ultimatesurvival.client.UltimateSurvivalClient"],
+		"voicechat": ["amaguri.ultimatesurvival.voice.UsVoicePlugin"],
 		"fabric-gametest": [
 			"amaguri.ultimatesurvival.fire.FireTests",
 			"amaguri.ultimatesurvival.craft.CraftTests",
 			"amaguri.ultimatesurvival.body.BodyTests",
-			"amaguri.ultimatesurvival.challenge.ChallengeTests"
+			"amaguri.ultimatesurvival.challenge.ChallengeTests",
+			"amaguri.ultimatesurvival.voice.VoiceTests",
+			"amaguri.ultimatesurvival.island.IslandTests"
 		]
 	},
 	"mixins": [
@@ -24,6 +27,9 @@
 		{"config": "ultimate_survival.bodyclient.mixins.json", "environment": "client"},
 		{"config": "ultimate_survival.hud.mixins.json", "environment": "client"}
 	],
+	"suggests": {
+		"voicechat": "*"
+	},
 	"depends": {
 		"fabricloader": ">=0.20.1",
 		"minecraft": "~26.2",

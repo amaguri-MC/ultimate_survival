@@ -53,6 +53,12 @@ public final class Minigames {
 		ServerPlayNetworking.send(player, new OpenMinigamePayload(id, type.name(), d, extra, label));
 	}
 
+	/** 今遊んでいるミニゲームの種類（無ければ null）。 */
+	public static MinigameType currentType(ServerPlayer player) {
+		Session s = SESSIONS.get(player.getUUID());
+		return s == null ? null : s.type;
+	}
+
 	public static boolean isPlaying(ServerPlayer player) {
 		return SESSIONS.containsKey(player.getUUID());
 	}

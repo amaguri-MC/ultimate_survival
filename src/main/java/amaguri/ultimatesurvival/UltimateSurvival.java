@@ -4,6 +4,8 @@ import amaguri.ultimatesurvival.body.BodyInit;
 import amaguri.ultimatesurvival.challenge.ChallengeInit;
 import amaguri.ultimatesurvival.craft.CraftInit;
 import amaguri.ultimatesurvival.fire.FireInit;
+import amaguri.ultimatesurvival.island.IslandInit;
+import amaguri.ultimatesurvival.voice.VoiceInit;
 import amaguri.ultimatesurvival.net.Net;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -39,6 +41,8 @@ public class UltimateSurvival implements ModInitializer {
 		CraftInit.init();
 		BodyInit.init();
 		ChallengeInit.init();
+		VoiceInit.init();
+		IslandInit.init();
 		LOGGER.info("Ultimate Survival loaded");
 	}
 }

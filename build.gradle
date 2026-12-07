@@ -2,7 +2,13 @@ plugins {
 	id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
-repositories {}
+repositories {
+	// Simple Voice Chat の API（コンパイル時だけ。無くても MOD は動く）
+	maven {
+		name = 'henkelmax'
+		url = 'https://maven.maxhenkel.de/repository/public'
+	}
+}
 
 loom {
 	splitEnvironmentSourceSets()
@@ -30,7 +36,7 @@ loom {
 sourceSets {
 	main {
 		java {
-			srcDirs += ['src/fire/java', 'src/craft/java', 'src/body/java', 'src/challenge/java']
+			srcDirs += ['src/fire/java', 'src/craft/java', 'src/body/java', 'src/challenge/java', 'src/voice/java', 'src/island/java']
 		}
 	}
 	client {
@@ -44,6 +50,7 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	compileOnly "de.maxhenkel.voicechat:voicechat-api:${project.voicechat_api_version}"
 }
 
 processResources {

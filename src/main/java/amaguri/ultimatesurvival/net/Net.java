@@ -12,6 +12,7 @@ public final class Net {
 		PayloadTypeRegistry.clientboundPlay().register(ChallengeSyncPayload.TYPE, ChallengeSyncPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(TelopPayload.TYPE, TelopPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(ResultPayload.TYPE, ResultPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(VoiceBreathPayload.TYPE, VoiceBreathPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MinigameResultPayload.TYPE, MinigameResultPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(DrinkPayload.TYPE, DrinkPayload.CODEC);
 	}

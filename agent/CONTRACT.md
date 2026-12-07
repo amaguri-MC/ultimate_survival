@@ -14,9 +14,11 @@ MOD ID: `ultimate_survival`　パッケージ: `amaguri.ultimatesurvival`　MC 2
 | gamesa | src/gamesa/java（KNAP, TWIST, LASH, SPLIT, CARVE, SHARPEN, BATON） | `.gamesa` |
 | gamesb | src/gamesb/java（STRIKE, BLOW, DRILL, KNEAD, LAYER, FIRELAY） | `.gamesb` |
 | art | src/main/resources/assets/ultimate_survival/**（textures, models, items, blockstates, lang） | — |
+| voice | src/voice/java（サーバー・SVC プラグイン）＋ src/gamesb/java/.../gamesb/BlowScreen.java（声モードの追加だけ） | `.voice` |
+| island | src/island/java ＋ src/main/resources/data/ultimate_survival/{island,worldgen}/** ＋ data/minecraft/tags/worldgen/world_preset/** ＋ agent/island/** | `.island` |
 
-- 各担当の入口クラスは司令塔が用意済み（中身を書く）：`fire.FireInit.init()`, `craft.CraftInit.init()`, `body.BodyInit.init()`, `challenge.ChallengeInit.init()`, `hud.HudInit.init()`, `gamesa.GamesAInit.init()`, `gamesb.GamesBInit.init()`, `bodyclient.BodyClientInit.init()`。シグネチャは変えない
-- ゲームテスト（サーバー）：`fire.FireTests`, `craft.CraftTests`, `body.BodyTests`, `challenge.ChallengeTests`（fabric.mod.json に登録済み。`net.fabricmc.fabric.api.gametest.v1.GameTest` 注釈のメソッド `public void xxx(GameTestHelper h)`）
+- 各担当の入口クラスは司令塔が用意済み（中身を書く）：`fire.FireInit.init()`, `craft.CraftInit.init()`, `body.BodyInit.init()`, `challenge.ChallengeInit.init()`, `hud.HudInit.init()`, `gamesa.GamesAInit.init()`, `gamesb.GamesBInit.init()`, `bodyclient.BodyClientInit.init()`, `voice.VoiceInit.init()`, `island.IslandInit.init()`。シグネチャは変えない
+- ゲームテスト（サーバー）：`fire.FireTests`, `craft.CraftTests`, `body.BodyTests`, `challenge.ChallengeTests`, `voice.VoiceTests`, `island.IslandTests`（fabric.mod.json に登録済み。`net.fabricmc.fabric.api.gametest.v1.GameTest` 注釈のメソッド `public void xxx(GameTestHelper h)`）
 - Mixin を使う担当は自分の mixin パッケージを使う。設定ファイルは司令塔が用意：`ultimate_survival.craft.mixins.json`, `ultimate_survival.challenge.mixins.json`, `ultimate_survival.bodyclient.mixins.json`（client）, `ultimate_survival.hud.mixins.json`（client）。mixins 配列に自分で足す（そのファイルだけは自分の担当）
 
 ## 中核 API（src/main/java、変更禁止。足りなければ返答の「不確かな点」に書く）
@@ -28,7 +30,9 @@ MOD ID: `ultimate_survival`　パッケージ: `amaguri.ultimatesurvival`　MC 2
 - `BodyState`（プレイヤーごと、永続）：`Body.get(ServerPlayer)` で可変インスタンス。フィールド thirst / temp / stomachTicks / flags 等。ロジックは body 担当だけが書き換える（challenge はリセットのみ `reset()`）
 - `Stats.add(ServerPlayer, String key, int n)` / `Stats.get` / `Stats.reset`。キーは `Stats.WATER_DRUNK, STOMACH, HEATSTROKE, HYPOTHERMIA, FIRES_LIT, MINIGAMES_WON`。該当する担当が加算する（火=fire、水と腹痛と体温=body、ミニゲーム成功は Minigames が自動加算）
 - `Telop.send(ServerPlayer, String main, String sub, int color, int ticks)` / `Telop.sendAll(MinecraftServer, ...)`：大テロップ
-- 通信（`net` パッケージ、登録済み）：`OpenMinigamePayload`(S2C), `MinigameResultPayload`(C2S), `BodySyncPayload`(S2C), `ChallengeSyncPayload`(S2C), `TelopPayload`(S2C), `ResultPayload`(S2C), `DrinkPayload`(C2S)
+- `Minigames.currentType(ServerPlayer)`：今のミニゲームの種類（無ければ null）
+- `Island.spawnProvider`（island が差し替え）/ `Island.spawn(server)`
+- 通信（`net` パッケージ、登録済み）：`VoiceBreathPayload`(S2C, voice→BLOW 画面。`ClientState.breath` / `breathReceivedAt`)、`OpenMinigamePayload`(S2C), `MinigameResultPayload`(C2S), `BodySyncPayload`(S2C), `ChallengeSyncPayload`(S2C), `TelopPayload`(S2C), `ResultPayload`(S2C), `DrinkPayload`(C2S)
   - 送信は `ServerPlayNetworking.send(player, payload)`。受信側の登録は司令塔が済ませている（DrinkPayload の受信処理だけ body が `BodyInit` で登録）
 - クライアント（src/client/java）：
   - `ClientState`：受信した BodySync / ChallengeSync / Telop / Result を保持（hud が読む）
