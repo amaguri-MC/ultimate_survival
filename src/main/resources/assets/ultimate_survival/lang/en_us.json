@@ -18,5 +18,6 @@
   "item.ultimate_survival.water_filter": "ろ過器",
   "item.ultimate_survival.leaf_bed": "寝床",
   "block.ultimate_survival.leaf_bed": "寝床",
-  "block.ultimate_survival.fire_pit": "組んだ焚き火"
+  "block.ultimate_survival.fire_pit": "組んだ焚き火",
+  "generator.ultimate_survival.island": "無人島"
 }
