@@ -95,6 +95,7 @@ public class IslandTests {
 		int[] first = order.get(0);
 		if (Math.abs(first[0]) > 1 || Math.abs(first[1]) > 1) { h.fail("原点のチャンクから建てていない"); return; }
 		if (IslandData.percent(0, 100) != 0 || IslandData.percent(50, 100) != 50 || IslandData.percent(5, 0) != 100) { h.fail("percent がおかしい"); return; }
+		if (!IslandInit.isNearPlatform(0.5, 119, 0.5) || IslandInit.isNearPlatform(0.5, 66, 0.5) || IslandInit.isNearPlatform(30, 119, 0)) { h.fail("isNearPlatform がおかしい"); return; }
 		IslandData.StateSpec s = IslandData.parseState("minecraft:oak_leaves[distance=2,persistent=true]");
 		if (!s.id().equals("minecraft:oak_leaves") || !"2".equals(s.props().get("distance"))) { h.fail("parseState がおかしい"); return; }
 		h.succeed();

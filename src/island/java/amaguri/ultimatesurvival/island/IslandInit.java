@@ -5,6 +5,7 @@ import amaguri.ultimatesurvival.UltimateSurvival;
 import java.util.Set;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.Relative;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.storage.LevelData;
@@ -37,10 +39,17 @@ public final class IslandInit {
 	private static final int HOVER_R = 2;
 	/** アクションバーを出す間隔（tick） */
 	private static final int BAR_INTERVAL = 5;
+	/** 建設が例外で止まったとき、続きから再試行するまでの待ち（tick） */
+	private static final int RETRY_DELAY = 100;
+	/** この回数失敗したら諦める */
+	private static final int MAX_FAILURES = 3;
 
 	private static IslandBuilder builder;
 	private static boolean checked;
 	private static int ticks;
+	private static int failures;
+	/** 次に再試行する tick（0 = 待っていない） */
+	private static int retryAt;
 
 	private IslandInit() {}
 
@@ -52,12 +61,63 @@ public final class IslandInit {
 		ServerLifecycleEvents.SERVER_STARTED.register(server -> reset());
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> reset());
 		ServerTickEvents.END_SERVER_TICK.register(IslandInit::tick);
+		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(server, handler.getPlayer()));
+	}
+
+	/** 入ってきた人: 建設中なら足場で待たせる。足場の上で待っていた人が建設後に戻ってきたらスポーン（安全な場所）へ。 */
+	private static void onJoin(MinecraftServer server, ServerPlayer p) {
+		ServerLevel ow = server.overworld();
+		if (builder != null) {
+			hover(ow, p);
+			return;
+		}
+		if (p.level() == ow && onPlatformSpot(p) && isIslandWorld(ow)) {
+			land(server, ow, p);
+		}
+	}
+
+	/** 足場（今は無いかもしれない）の上空あたりにいるか。 */
+	static boolean onPlatformSpot(ServerPlayer p) {
+		return isNearPlatform(p.getX(), p.getY(), p.getZ());
+	}
+
+	/** 純粋関数: 足場のまわり（横は足場の幅+1、高さは足場の少し下から上）にいるか。 */
+	public static boolean isNearPlatform(double x, double y, double z) {
+		return Math.abs(x - 0.5) <= HOVER_R + 1.5 && Math.abs(z - 0.5) <= HOVER_R + 1.5 && y >= HOVER_Y - 2 && y <= HOVER_Y + 8;
+	}
+
+	/** 安全に降ろす。島ができていればスポーン、できていなければスポーン予定地の一番上（海面など）。 */
+	private static void land(MinecraftServer server, ServerLevel ow, ServerPlayer p) {
+		IslandState st = IslandState.get(server);
+		double x, y, z;
+		if (st.built()) {
+			BlockPos s = st.spawn();
+			x = s.getX() + 0.5;
+			y = s.getY();
+			z = s.getZ() + 0.5;
+		} else {
+			int sx = 0, sz = 0;
+			try {
+				IslandData d = IslandData.get();
+				sx = d.spawnX;
+				sz = d.spawnZ;
+			} catch (RuntimeException ignored) {}
+			ow.getChunk(sx >> 4, sz >> 4);
+			x = sx + 0.5;
+			y = ow.getHeight(Heightmap.Types.MOTION_BLOCKING, sx, sz);
+			z = sz + 0.5;
+		}
+		p.teleportTo(ow, x, y, z, Set.<Relative>of(), 180.0f, 0.0f, true);
+		p.setDeltaMovement(Vec3.ZERO);
+		p.resetFallDistance();
 	}
 
 	private static void reset() {
 		builder = null;
 		checked = false;
 		ticks = 0;
+		failures = 0;
+		retryAt = 0;
 	}
 
 	/** overworld がワールドタイプ「無人島」で作られているか。 */
@@ -82,22 +142,32 @@ public final class IslandInit {
 		}
 		if (builder == null) return;
 		ServerLevel ow = server.overworld();
-		boolean done;
-		try {
-			done = builder.tick(BUILD_BUDGET_NANOS);
-		} catch (RuntimeException e) {
-			UltimateSurvival.LOGGER.error("島の建設に失敗しました", e);
-			platform(ow, false);
-			builder = null;
-			return;
-		}
 		ticks++;
-		if (done) {
-			finish(server, ow);
-			return;
+		boolean waiting = retryAt != 0 && ticks < retryAt;
+		if (!waiting) {
+			retryAt = 0;
+			boolean done;
+			try {
+				done = builder.tick(BUILD_BUDGET_NANOS);
+			} catch (RuntimeException e) {
+				failures++;
+				UltimateSurvival.LOGGER.error("島の建設で例外（{}回目）", failures, e);
+				if (failures >= MAX_FAILURES) {
+					giveUp(server, ow);
+					return;
+				}
+				retryAt = ticks + RETRY_DELAY; // 少し待って続きから（同じ列からやり直す）
+				done = false;
+			}
+			if (done) {
+				finish(server, ow);
+				return;
+			}
 		}
 		boolean bar = ticks % BAR_INTERVAL == 0;
-		Component msg = Component.literal("島を作っています… " + builder.percent() + "%");
+		Component msg = retryAt != 0
+			? Component.literal("島づくりで問題が起きました。もう一度試します…（" + failures + "/" + MAX_FAILURES + "）")
+			: Component.literal("島を作っています… " + builder.percent() + "%");
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			hover(ow, p);
 			if (bar) p.sendSystemMessage(msg, true);
@@ -132,6 +202,19 @@ public final class IslandInit {
 				}
 			}
 		}
+	}
+
+	/** 何度も失敗したら諦める。足場を消して、待っていた人を安全な高さへ降ろして知らせる。 */
+	private static void giveUp(MinecraftServer server, ServerLevel ow) {
+		builder = null;
+		retryAt = 0;
+		Component msg = Component.literal("島を作れませんでした（ログを見てください）。再起動するともう一度作ります");
+		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+			if (p.level() == ow && onPlatformSpot(p)) land(server, ow, p);
+			p.sendSystemMessage(msg, true);
+		}
+		platform(ow, false);
+		UltimateSurvival.LOGGER.error("無人島の建設を諦めました（{}回失敗）", failures);
 	}
 
 	private static void finish(MinecraftServer server, ServerLevel ow) {

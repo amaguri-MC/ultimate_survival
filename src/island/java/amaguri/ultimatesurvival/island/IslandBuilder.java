@@ -78,8 +78,8 @@ final class IslandBuilder {
 			while (local < 256) {
 				int x = c[0] * 16 + (local & 15);
 				int z = c[1] * 16 + (local >> 4);
-				local++;
 				placed += column(x, z);
+				local++; // 例外で止まったら同じ列からやり直せるよう、終わってから進める
 				if (placed >= MAX_PLACE_PER_TICK || (local & 15) == 0 && System.nanoTime() - start > budgetNanos) {
 					return false;
 				}
